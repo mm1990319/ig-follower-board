@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "13,43 * * * *"
   workflow_dispatch:
+    inputs:
+      verify_only:
+        description: 只測試 Meta 授權，不發布
+        type: boolean
+        default: true
 
 permissions: {}
 
@@ -12,8 +17,22 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  verify:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.verify_only && github.ref_name == github.event.repository.default_branch }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+      - name: 驗證 Instagram 粉絲數查詢
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_GRAPH_HOST: ${{ vars.IG_GRAPH_HOST || 'graph.facebook.com' }}
+        run: python3 scripts/fetch_count.py --check
+
   build:
-    if: ${{ vars.ENABLE_BOARD_DEPLOYMENT == 'true' && github.ref_name == github.event.repository.default_branch }}
+    if: ${{ vars.ENABLE_BOARD_DEPLOYMENT == 'true' && github.ref_name == github.event.repository.default_branch && (github.event_name == 'schedule' || !inputs.verify_only) }}
     runs-on: ubuntu-latest
     permissions:
       contents: read

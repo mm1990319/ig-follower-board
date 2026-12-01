@@ -47,4 +47,7 @@ def fetch_snapshot():
 
 if __name__ == "__main__":
     snapshot = fetch_snapshot()
-    Path(sys.argv[1]).write_text(json.dumps(snapshot) + "\n", encoding="utf-8")
+    if sys.argv[1] == "--check":
+        print("成功驗證 Meta 授權並取得 Instagram 粉絲總數。")
+    else:
+        Path(sys.argv[1]).write_text(json.dumps(snapshot) + "\n", encoding="utf-8")
