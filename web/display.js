@@ -21,7 +21,9 @@
   var previousCount = null;
   var previousUsername = "";
   var avatarPath = "";
-  var digitStepMs = 600;
+  var topFlipMs = 140;
+  var bottomFlipMs = 160;
+  var digitStepMs = topFlipMs + bottomFlipMs + 30;
   var messages = {
     ready: "已同步",
     stale: "等候下一次更新",
@@ -60,13 +62,17 @@
 
   function animateDigit(tile, before, after, delay) {
     tile.className += " digit-changing";
-    tile.style.animationDelay = delay + 520 + "ms";
+    tile.style.animationDelay = delay + topFlipMs + bottomFlipMs + "ms";
     addFlap(tile, "flap-old-bottom", before);
-    addFlap(tile, "flap-old-top", before).style.animationDelay = delay + "ms";
-    addFlap(tile, "flap-new-bottom", after).style.animationDelay = delay + 280 + "ms";
+    var top = addFlap(tile, "flap-old-top", before);
+    top.style.animationDelay = delay + "ms";
+    top.style.animationDuration = topFlipMs + "ms";
+    var bottom = addFlap(tile, "flap-new-bottom", after);
+    bottom.style.animationDelay = delay + topFlipMs + "ms";
+    bottom.style.animationDuration = bottomFlipMs + "ms";
     window.setTimeout(function () {
       while (tile.children.length > 1) tile.removeChild(tile.lastChild);
-    }, delay + 620);
+    }, delay + digitStepMs);
   }
 
   function renderCount(value, username) {

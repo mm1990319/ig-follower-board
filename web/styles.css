@@ -120,11 +120,11 @@ body { margin: 0; }
 .separator { display: inline-block; width: .24em; padding-top: .09em; color: #a5c9ea; text-align: center; }
 .flap { position: absolute; right: 0; left: 0; height: 50%; overflow: hidden; backface-visibility: hidden; }
 .flap span { position: absolute; right: 0; left: 0; height: 1.12em; }
-.flap-old-top { z-index: 3; top: 0; background: #16243a; transform-origin: 50% 100%; animation: old-top .28s ease-in forwards; }
+.flap-old-top { z-index: 3; top: 0; background: #16243a; transform-origin: 50% 100%; animation: old-top ease-in forwards; }
 .flap-old-top span { top: 0; }
 .flap-old-bottom, .flap-new-bottom { top: 50%; background: #1d304a; }
 .flap-old-bottom { z-index: 1; }
-.flap-new-bottom { z-index: 2; transform-origin: 50% 0; animation: new-bottom .3s ease-out .28s both; }
+.flap-new-bottom { z-index: 2; transform-origin: 50% 0; animation: new-bottom ease-out both; }
 .flap-old-bottom span, .flap-new-bottom span { bottom: 0; }
 @keyframes old-top {
   from { transform: rotateX(0); filter: brightness(1); }
@@ -134,7 +134,7 @@ body { margin: 0; }
   from { transform: rotateX(90deg); filter: brightness(.62); }
   to { transform: rotateX(0); filter: brightness(1); }
 }
-.digit-changing { animation: digit-pulse .8s ease-out .52s; }
+.digit-changing { animation: digit-pulse .8s ease-out; }
 @keyframes digit-pulse {
   0%, 100% { box-shadow: inset 0 1px 0 rgba(192, 219, 255, .16), 0 8px 24px rgba(3, 8, 18, .24); }
   35% { box-shadow: inset 0 0 0 1px rgba(153, 225, 255, .72), 0 0 32px rgba(101, 195, 246, .34); }
