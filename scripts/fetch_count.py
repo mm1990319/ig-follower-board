@@ -9,14 +9,17 @@ from urllib.parse import urlencode
 
 
 def fetch_snapshot():
-    account = os.environ.get("IG_USER_ID", "").strip()
-    token = os.environ.get("IG_ACCESS_TOKEN", "").strip()
-    if not re.fullmatch(r"[0-9]+", account) or not token:
-        sys.exit("設定 IG_USER_ID 與 IG_ACCESS_TOKEN 後再執行。")
-
-    host = os.environ.get("IG_GRAPH_HOST", "graph.facebook.com")
+    instagram_token = os.environ.get("IG_LOGIN_TOKEN", "").strip()
+    token = instagram_token or os.environ.get("IG_ACCESS_TOKEN", "").strip()
+    host = "graph.instagram.com" if instagram_token else os.environ.get("IG_GRAPH_HOST", "graph.facebook.com")
     if host not in {"graph.facebook.com", "graph.instagram.com"}:
         sys.exit("IG_GRAPH_HOST 只能設定為 Meta 的 Instagram API 主機。")
+    if not token:
+        sys.exit("先在 GitHub Secrets 設定 Instagram 或 Facebook 登入的 Token。")
+
+    account = "me" if host == "graph.instagram.com" else os.environ.get("IG_USER_ID", "").strip()
+    if host == "graph.facebook.com" and not re.fullmatch(r"[0-9]+", account):
+        sys.exit("使用 Facebook 登入時，須設定 IG_USER_ID。")
 
     query = urlencode({"fields": "username,followers_count"})
     conn = http.client.HTTPSConnection(host, timeout=15)
@@ -52,6 +55,9 @@ def fetch_snapshot():
             hint = ""
         sys.exit(f"Meta API 拒絕查詢（{', '.join(codes)}）。{hint}")
 
+    accounts = payload.get("data")
+    if host == "graph.instagram.com" and isinstance(accounts, list):
+        payload = accounts[0] if len(accounts) == 1 and isinstance(accounts[0], dict) else {}
     count = payload.get("followers_count")
     username = payload.get("username")
     if type(count) is not int or count < 0 or not isinstance(username, str) or not username.strip():
