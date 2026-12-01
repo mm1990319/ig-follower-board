@@ -1,0 +1,50 @@
+import http.client
+import json
+import os
+import re
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from urllib.parse import urlencode
+
+
+def fetch_snapshot():
+    account = os.environ.get("IG_USER_ID", "").strip()
+    token = os.environ.get("IG_ACCESS_TOKEN", "").strip()
+    if not re.fullmatch(r"[0-9]+", account) or not token:
+        sys.exit("設定 IG_USER_ID 與 IG_ACCESS_TOKEN 後再執行。")
+
+    host = os.environ.get("IG_GRAPH_HOST", "graph.facebook.com")
+    if host not in {"graph.facebook.com", "graph.instagram.com"}:
+        sys.exit("IG_GRAPH_HOST 只能設定為 Meta 的 Instagram API 主機。")
+
+    query = urlencode({"fields": "username,followers_count"})
+    conn = http.client.HTTPSConnection(host, timeout=15)
+    try:
+        conn.request("GET", f"/v24.0/{account}?{query}",
+                     headers={"Authorization": f"Bearer {token}"})
+        response = conn.getresponse()
+        payload = json.loads(response.read())
+    except (OSError, http.client.HTTPException, UnicodeError, ValueError):
+        sys.exit("讀取 Meta API 失敗。")
+    finally:
+        conn.close()
+
+    if response.status != 200 or not isinstance(payload, dict) or "error" in payload:
+        sys.exit(f"Meta API 拒絕查詢（HTTP {response.status}），請檢查授權或 API 用量。")
+
+    count = payload.get("followers_count")
+    username = payload.get("username")
+    if type(count) is not int or count < 0 or not isinstance(username, str) or not username.strip():
+        sys.exit("Meta API 未回傳完整的帳號和粉絲總數。")
+
+    return {
+        "count": count,
+        "username": username,
+        "updatedAt": datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+    }
+
+
+if __name__ == "__main__":
+    snapshot = fetch_snapshot()
+    Path(sys.argv[1]).write_text(json.dumps(snapshot) + "\n", encoding="utf-8")

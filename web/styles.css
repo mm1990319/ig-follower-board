@@ -1,0 +1,73 @@
+:root {
+  font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  color: #f0f3ff;
+  background: #0c1020;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+
+.board {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 44px 6.25vw 34px;
+  padding-top: calc(44px + env(safe-area-inset-top));
+  padding-bottom: calc(34px + env(safe-area-inset-bottom));
+  background: radial-gradient(ellipse at 50% 48%, #1d2851 0%, #111830 49%, #0c1020 77%);
+}
+
+.top, .footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #aeb9d8;
+  font-size: 1rem;
+}
+
+.top { padding-bottom: 23px; border-bottom: 1px solid #303b5b; }
+.brand { color: #e1e8ff; font-size: 1.25rem; font-weight: 700; letter-spacing: 0.03em; }
+.interval { text-align: right; }
+.metric { margin: 25px 0; text-align: center; }
+.metric h1 { margin: 0; color: #c3d0ff; font-size: 1.22rem; font-weight: 500; letter-spacing: 0.16em; }
+
+.count {
+  margin: 16px 0 15px;
+  line-height: 1;
+  font-size: 19vw;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.055em;
+  white-space: nowrap;
+}
+
+.count.fit { font-size: 13vw; }
+.count.tight { font-size: 8vw; }
+.account { margin: 0; color: #9eaff5; font-size: 1.16rem; line-height: 1.5; overflow-wrap: break-word; }
+.footer { padding-top: 20px; border-top: 1px solid #303b5b; line-height: 1.45; }
+.status { display: flex; align-items: baseline; margin-right: 14px; color: #b8c5e8; }
+.status::before { content: ""; flex: 0 0 7px; height: 7px; margin-right: 9px; border-radius: 50%; background: #8796bc; align-self: center; }
+.status.good::before { background: #6bdab9; }
+.status.issue::before { background: #efbd82; }
+.updated { text-align: right; }
+
+@media (min-width: 1320px) {
+  .count { font-size: 250px; }
+  .count.fit { font-size: 172px; }
+  .count.tight { font-size: 105px; }
+}
+
+@media (max-width: 520px), (max-height: 480px) {
+  .board { padding: 25px 6vw; }
+  .top { padding-bottom: 14px; }
+  .footer { padding-top: 14px; }
+  .top, .footer { font-size: 0.875rem; }
+  .metric { margin: 20px 0; }
+}
+
+@media (orientation: landscape) and (max-height: 480px) {
+  .count { font-size: 21vh; }
+  .count.fit { font-size: 17vh; }
+  .count.tight { font-size: 12vh; }
+}
