@@ -37,7 +37,20 @@ def fetch_snapshot():
             for key in ("code", "error_subcode"):
                 if type(error.get(key)) is int:
                     codes.append(f"{key} {error[key]}")
-        sys.exit(f"Meta API 拒絕查詢（{', '.join(codes)}）。")
+        message = str(error.get("message", "")).lower() if isinstance(error, dict) else ""
+        if "node type (page)" in message:
+            hint = "目前的 ID 指向 Facebook 粉絲專頁。"
+        elif "node type (user)" in message:
+            hint = "目前的 ID 指向 Facebook 使用者。"
+        elif "appsecret_proof" in message:
+            hint = "Meta App 要求 appsecret_proof。"
+        elif "permission" in message:
+            hint = "Meta 回報權限問題，請確認 Token 對此帳號的存取權限。"
+        elif "nonexisting field" in message or "non-existing field" in message:
+            hint = "Meta 回報欄位不存在，請確認 ID 指向 Instagram 專業帳號。"
+        else:
+            hint = ""
+        sys.exit(f"Meta API 拒絕查詢（{', '.join(codes)}）。{hint}")
 
     count = payload.get("followers_count")
     username = payload.get("username")
