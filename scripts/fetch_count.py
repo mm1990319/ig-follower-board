@@ -31,7 +31,13 @@ def fetch_snapshot():
         conn.close()
 
     if response.status != 200 or not isinstance(payload, dict) or "error" in payload:
-        sys.exit(f"Meta API 拒絕查詢（HTTP {response.status}），請檢查授權或 API 用量。")
+        error = payload.get("error") if isinstance(payload, dict) else None
+        codes = [f"HTTP {response.status}"]
+        if isinstance(error, dict):
+            for key in ("code", "error_subcode"):
+                if type(error.get(key)) is int:
+                    codes.append(f"{key} {error[key]}")
+        sys.exit(f"Meta API 拒絕查詢（{', '.join(codes)}）。")
 
     count = payload.get("followers_count")
     username = payload.get("username")
