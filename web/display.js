@@ -21,6 +21,7 @@
   var previousCount = null;
   var previousUsername = "";
   var avatarPath = "";
+  var digitStepMs = 600;
   var messages = {
     ready: "已同步",
     stale: "等候下一次更新",
@@ -54,25 +55,28 @@
     face.textContent = value;
     flap.appendChild(face);
     tile.appendChild(flap);
+    return flap;
   }
 
-  function animateDigit(tile, before, after) {
+  function animateDigit(tile, before, after, delay) {
     tile.className += " digit-changing";
+    tile.style.animationDelay = delay + 520 + "ms";
     addFlap(tile, "flap-old-bottom", before);
-    addFlap(tile, "flap-old-top", before);
-    addFlap(tile, "flap-new-bottom", after);
+    addFlap(tile, "flap-old-top", before).style.animationDelay = delay + "ms";
+    addFlap(tile, "flap-new-bottom", after).style.animationDelay = delay + 280 + "ms";
     window.setTimeout(function () {
       while (tile.children.length > 1) tile.removeChild(tile.lastChild);
-    }, 620);
+    }, delay + 620);
   }
 
   function renderCount(value, username) {
-    if (previousCount === value && previousUsername === username) return false;
+    if (previousCount === value && previousUsername === username) return 0;
     var formatted = integer(value);
     var oldDigits = previousCount === null ? "" : String(previousCount);
     var place = String(value).length;
     var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var flip = oldDigits && previousUsername === username && !reduced;
+    var sequenceMs = 0;
     var tiles = document.createDocumentFragment();
     for (var i = 0; i < formatted.length; i += 1) {
       var digit = document.createElement("span");
@@ -88,7 +92,10 @@
         glyph.className = "glyph";
         glyph.textContent = character;
         digit.appendChild(glyph);
-        if (flip && before !== character) animateDigit(digit, before, character);
+        if (flip) {
+          animateDigit(digit, before, character, sequenceMs);
+          sequenceMs += digitStepMs;
+        }
       }
       tiles.appendChild(digit);
     }
@@ -98,7 +105,7 @@
     announcement.textContent = formatted;
     previousCount = value;
     previousUsername = username;
-    return Boolean(flip);
+    return sequenceMs;
   }
 
   function dateText(value) {
@@ -121,7 +128,7 @@
     profile.hidden = false;
   }
 
-  function renderMilestone(data, changed) {
+  function renderMilestone(data, sequenceMs) {
     var result = data.milestone;
     var upper = result ? result.target : (Math.floor(data.count / 1000) + 1) * 1000;
     var percent = result ? result.progress : data.count % 1000 / 10;
@@ -135,9 +142,10 @@
       "預估 " + dateText(result.earliest) +
         (result.latest && result.latest !== result.earliest ? "－" + dateText(result.latest) : "") + " 達成" :
       "依目前速度暫無法預估";
-    if (changed) {
+    if (sequenceMs) {
+      fill.style.animationDelay = sequenceMs + "ms";
       milestone.classList.add("pulse");
-      window.setTimeout(function () { milestone.classList.remove("pulse"); }, 1300);
+      window.setTimeout(function () { milestone.classList.remove("pulse"); }, sequenceMs + 950);
     }
   }
 
@@ -146,8 +154,8 @@
     if (status.textContent !== label) status.textContent = label;
 
     if (typeof data.count === "number") {
-      var changed = renderCount(data.count, data.username);
-      renderMilestone(data, changed);
+      var sequenceMs = renderCount(data.count, data.username);
+      renderMilestone(data, sequenceMs);
       renderProfile(data);
       if (data.updatedAt) updated.textContent = "最後更新 " + taipeiTime(data.updatedAt);
     }

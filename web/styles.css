@@ -126,8 +126,14 @@ body { margin: 0; }
 .flap-old-bottom { z-index: 1; }
 .flap-new-bottom { z-index: 2; transform-origin: 50% 0; animation: new-bottom .3s ease-out .28s both; }
 .flap-old-bottom span, .flap-new-bottom span { bottom: 0; }
-@keyframes old-top { from { transform: rotateX(0); } to { transform: rotateX(-90deg); } }
-@keyframes new-bottom { from { transform: rotateX(90deg); } to { transform: rotateX(0); } }
+@keyframes old-top {
+  from { transform: rotateX(0); filter: brightness(1); }
+  to { transform: rotateX(-90deg); filter: brightness(.63); }
+}
+@keyframes new-bottom {
+  from { transform: rotateX(90deg); filter: brightness(.62); }
+  to { transform: rotateX(0); filter: brightness(1); }
+}
 .digit-changing { animation: digit-pulse .8s ease-out .52s; }
 @keyframes digit-pulse {
   0%, 100% { box-shadow: inset 0 1px 0 rgba(192, 219, 255, .16), 0 8px 24px rgba(3, 8, 18, .24); }
