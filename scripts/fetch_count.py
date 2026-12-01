@@ -1,14 +1,53 @@
 import http.client
+import hashlib
 import json
 import os
 import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 
-def fetch_snapshot(dashboard_check=False):
+def save_avatar(url, directory):
+    if not isinstance(url, str):
+        return None
+    try:
+        source = urlsplit(url)
+        host = source.hostname or ""
+        domains = ("cdninstagram.com", "fbcdn.net")
+        if source.scheme != "https" or source.username or source.password or source.port not in (None, 443):
+            return None
+        if not any(host == domain or host.endswith("." + domain) for domain in domains):
+            return None
+        path = source.path + ("?" + source.query if source.query else "")
+        connection = http.client.HTTPSConnection(host, timeout=8)
+        try:
+            connection.request("GET", path, headers={"Accept": "image/jpeg, image/png"})
+            response = connection.getresponse()
+            if response.status != 200:
+                return None
+            limit = 1024 * 1024
+            data = response.read(limit + 1)
+        finally:
+            connection.close()
+    except (OSError, ValueError, http.client.HTTPException):
+        return None
+
+    if len(data) > limit:
+        return None
+    if data.startswith(b"\xff\xd8\xff"):
+        extension = "jpg"
+    elif data.startswith(b"\x89PNG\r\n\x1a\n"):
+        extension = "png"
+    else:
+        return None
+    name = f"avatar-{hashlib.sha256(data).hexdigest()[:12]}.{extension}"
+    (directory / name).write_bytes(data)
+    return name
+
+
+def fetch_snapshot(dashboard_check=False, avatar_dir=None):
     instagram_token = "" if dashboard_check else os.environ.get("IG_LOGIN_TOKEN", "").strip()
     token = instagram_token or os.environ.get("IG_ACCESS_TOKEN", "").strip()
     if dashboard_check:
@@ -25,6 +64,8 @@ def fetch_snapshot(dashboard_check=False):
         sys.exit("使用 Facebook 登入時，須設定 IG_USER_ID。")
 
     params = {"fields": "followers_count" if dashboard_check else "username,followers_count"}
+    if avatar_dir is not None:
+        params["fields"] += ",profile_picture_url"
     headers = {"Authorization": f"Bearer {token}"}
     version = "v24.0"
     if dashboard_check:
@@ -75,17 +116,27 @@ def fetch_snapshot(dashboard_check=False):
     if not dashboard_check and (not isinstance(username, str) or not username.strip()):
         sys.exit("Meta API 未回傳 Instagram 帳號名稱。")
 
-    return {
+    snapshot = {
         "count": count,
         "username": username,
         "updatedAt": datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
     }
+    if avatar_dir is not None:
+        avatar = save_avatar(payload.get("profile_picture_url"), avatar_dir)
+        if avatar:
+            snapshot["avatar"] = avatar
+    return snapshot
 
 
 if __name__ == "__main__":
     mode = sys.argv[1]
-    snapshot = fetch_snapshot(dashboard_check=mode == "--check-dashboard")
-    if mode in {"--check", "--check-dashboard"}:
+    verify_only = mode in {"--check", "--check-dashboard"}
+    output = None if verify_only else Path(mode)
+    snapshot = fetch_snapshot(
+        dashboard_check=mode == "--check-dashboard",
+        avatar_dir=output.parent if output else None,
+    )
+    if verify_only:
         print("成功驗證 Meta 授權並取得 Instagram 粉絲總數。")
     else:
-        Path(mode).write_text(json.dumps(snapshot) + "\n", encoding="utf-8")
+        output.write_text(json.dumps(snapshot) + "\n", encoding="utf-8")

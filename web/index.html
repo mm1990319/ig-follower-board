@@ -6,24 +6,29 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="IG 粉絲">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="theme-color" content="#0c1020">
+  <meta name="theme-color" content="#080d19">
   <title>IG 粉絲看板</title>
-  <link rel="stylesheet" href="./styles.css?v=milestone-1">
+  <link rel="stylesheet" href="./styles.css?v=studio-1">
 </head>
 <body>
   <main class="board" aria-label="Instagram 粉絲看板">
     <header class="top">
       <div class="brand">Instagram</div>
-      <div class="interval">整點、半點更新</div>
+      <div class="profile" id="profile" hidden>
+        <span class="account" id="account"></span>
+        <span class="profile-ring" aria-hidden="true">
+          <span class="profile-initial" id="profile-initial"></span>
+          <img class="profile-image" id="profile-image" alt="" hidden>
+        </span>
+      </div>
     </header>
     <div class="main-display">
       <section class="metric" aria-labelledby="metric-label">
         <h1 id="metric-label">追蹤者總數</h1>
         <div id="count" class="count" aria-hidden="true">—</div>
         <span id="count-announcement" class="sr-only" aria-live="polite" aria-atomic="true"></span>
-        <p id="account" class="account">&nbsp;</p>
       </section>
-      <section class="milestone" aria-labelledby="milestone-label">
+      <section class="milestone" id="milestone" aria-labelledby="milestone-label">
         <div class="milestone-main">
           <div>
             <h2 id="milestone-label">里程碑預估</h2>
@@ -38,10 +43,10 @@
       </section>
     </div>
     <footer class="footer">
-      <div id="status" class="status" role="status">讀取中</div>
+      <span id="status" class="sr-only" role="status">讀取中</span>
       <div id="updated" class="updated">最後更新 —</div>
     </footer>
   </main>
-  <script src="./display.js?v=milestone-1" defer></script>
+  <script src="./display.js?v=studio-1" defer></script>
 </body>
 </html>
