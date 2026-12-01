@@ -2,10 +2,20 @@
   "use strict";
 
   var count = document.getElementById("count");
+  var announcement = document.getElementById("count-announcement");
   var account = document.getElementById("account");
   var status = document.getElementById("status");
   var updated = document.getElementById("updated");
+  var target = document.getElementById("milestone-target");
+  var remaining = document.getElementById("milestone-remaining");
+  var forecast = document.getElementById("milestone-forecast");
+  var progress = document.getElementById("milestone-progress");
+  var fill = document.getElementById("milestone-fill");
+  var base = document.getElementById("milestone-base");
+  var end = document.getElementById("milestone-end");
   var pending = false;
+  var previousCount = null;
+  var previousUsername = "";
   var messages = {
     ready: "已同步",
     stale: "等候下一次更新",
@@ -25,6 +35,82 @@
       pad(date.getUTCHours()) + ":" + pad(date.getUTCMinutes());
   }
 
+  function integer(value) {
+    return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  }
+
+  function addFlap(tile, className, value) {
+    var flap = document.createElement("span");
+    var face = document.createElement("span");
+    flap.className = "flap " + className;
+    face.textContent = value;
+    flap.appendChild(face);
+    tile.appendChild(flap);
+  }
+
+  function animateDigit(tile, before, after) {
+    addFlap(tile, "flap-old-bottom", before);
+    addFlap(tile, "flap-old-top", before);
+    addFlap(tile, "flap-new-bottom", after);
+    window.setTimeout(function () {
+      while (tile.children.length > 1) tile.removeChild(tile.lastChild);
+    }, 620);
+  }
+
+  function renderCount(value, username) {
+    if (previousCount === value && previousUsername === username) return;
+    var formatted = integer(value);
+    var oldDigits = previousCount === null ? "" : String(previousCount);
+    var place = String(value).length;
+    var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var flip = oldDigits && previousUsername === username && !reduced;
+    var tiles = document.createDocumentFragment();
+    for (var i = 0; i < formatted.length; i += 1) {
+      var digit = document.createElement("span");
+      var character = formatted.charAt(i);
+      if (character === ",") {
+        digit.className = "separator";
+        digit.textContent = character;
+      } else {
+        place -= 1;
+        var glyph = document.createElement("span");
+        var before = oldDigits.charAt(oldDigits.length - place - 1) || " ";
+        digit.className = "digit";
+        glyph.className = "glyph";
+        glyph.textContent = character;
+        digit.appendChild(glyph);
+        if (flip && before !== character) animateDigit(digit, before, character);
+      }
+      tiles.appendChild(digit);
+    }
+    count.textContent = "";
+    count.appendChild(tiles);
+    count.className = "count" + (formatted.length > 11 ? " tight" : formatted.length > 7 ? " fit" : "");
+    announcement.textContent = formatted;
+    previousCount = value;
+    previousUsername = username;
+  }
+
+  function dateText(value) {
+    return value.replace(/-/g, "/");
+  }
+
+  function renderMilestone(data) {
+    var result = data.milestone;
+    var upper = result ? result.target : (Math.floor(data.count / 1000) + 1) * 1000;
+    var percent = result ? result.progress : data.count % 1000 / 10;
+    target.textContent = integer(upper);
+    remaining.textContent = integer(upper - data.count);
+    base.textContent = integer(upper - 1000);
+    end.textContent = integer(upper);
+    fill.style.width = percent + "%";
+    progress.setAttribute("aria-valuenow", percent);
+    forecast.textContent = result && result.earliest ?
+      "預估 " + dateText(result.earliest) +
+        (result.latest && result.latest !== result.earliest ? "－" + dateText(result.latest) : "") + " 達成" :
+      "依目前速度暫無法預估";
+  }
+
   function render(data) {
     var label = messages[data.status] || messages.unavailable;
     if (status.textContent !== label) status.textContent = label;
@@ -32,9 +118,8 @@
       data.status === "preview" ? "" : " issue");
 
     if (typeof data.count === "number") {
-      var formatted = String(data.count).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-      if (count.textContent !== formatted) count.textContent = formatted;
-      count.className = "count" + (formatted.length > 11 ? " tight" : formatted.length > 7 ? " fit" : "");
+      renderCount(data.count, data.username);
+      renderMilestone(data);
       if (data.username) account.textContent = "@" + data.username;
       if (data.updatedAt) updated.textContent = "最後更新 " + taipeiTime(data.updatedAt);
     }
@@ -74,7 +159,16 @@
   }
 
   if (window.location.search === "?demo=1") {
-    render({ status: "preview", count: 12486, username: "demo", updatedAt: new Date().toISOString() });
+    var sample = {
+      status: "preview", count: 8421, username: "demo", updatedAt: new Date().toISOString(),
+      milestone: { target: 9000, progress: 42.1, earliest: "2026-12-14", latest: "2026-12-22" }
+    };
+    render(sample);
+    window.setTimeout(function () {
+      sample.count = 8428;
+      sample.milestone.progress = 42.8;
+      render(sample);
+    }, 1100);
     return;
   }
 

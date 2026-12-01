@@ -1,4 +1,5 @@
 _site/
+.board-state/
 .env
 __pycache__/
 web/followers.json

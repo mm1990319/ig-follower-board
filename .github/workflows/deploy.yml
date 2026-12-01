@@ -2,7 +2,7 @@ name: 更新 iPad 粉絲看板
 
 on:
   schedule:
-    - cron: "13,43 * * * *"
+    - cron: "0,30 * * * *"
   workflow_dispatch:
     inputs:
       verify_only:
@@ -56,6 +56,26 @@ jobs:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_GRAPH_HOST: ${{ vars.IG_GRAPH_HOST || 'graph.facebook.com' }}
         run: python3 scripts/fetch_count.py _site/followers.json
+      - name: 判定台北觀測日期
+        id: follower-day
+        run: python3 scripts/milestone.py _site/followers.json --day >> "$GITHUB_OUTPUT"
+      - name: 讀取看板每日粉絲紀錄
+        id: follower-history
+        uses: actions/cache/restore@v5
+        with:
+          path: .board-state/daily.json
+          key: follower-daily-v1-${{ steps.follower-day.outputs.date }}
+          restore-keys: follower-daily-v1-
+      - name: 計算目標和預估時間
+        env:
+          FOLLOWER_FORECAST_SEED: ${{ secrets.FOLLOWER_FORECAST_SEED }}
+        run: python3 scripts/milestone.py _site/followers.json .board-state/daily.json
+      - name: 保存本日粉絲快照
+        if: steps.follower-history.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: .board-state/daily.json
+          key: ${{ steps.follower-history.outputs.cache-primary-key }}
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
