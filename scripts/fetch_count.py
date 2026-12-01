@@ -8,10 +8,13 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 
-def fetch_snapshot():
-    instagram_token = os.environ.get("IG_LOGIN_TOKEN", "").strip()
+def fetch_snapshot(dashboard_check=False):
+    instagram_token = "" if dashboard_check else os.environ.get("IG_LOGIN_TOKEN", "").strip()
     token = instagram_token or os.environ.get("IG_ACCESS_TOKEN", "").strip()
-    host = "graph.instagram.com" if instagram_token else os.environ.get("IG_GRAPH_HOST", "graph.facebook.com")
+    if dashboard_check:
+        host = "graph.facebook.com"
+    else:
+        host = "graph.instagram.com" if instagram_token else os.environ.get("IG_GRAPH_HOST", "graph.facebook.com")
     if host not in {"graph.facebook.com", "graph.instagram.com"}:
         sys.exit("IG_GRAPH_HOST 只能設定為 Meta 的 Instagram API 主機。")
     if not token:
@@ -21,11 +24,18 @@ def fetch_snapshot():
     if host == "graph.facebook.com" and not re.fullmatch(r"[0-9]+", account):
         sys.exit("使用 Facebook 登入時，須設定 IG_USER_ID。")
 
-    query = urlencode({"fields": "username,followers_count"})
+    params = {"fields": "followers_count" if dashboard_check else "username,followers_count"}
+    headers = {"Authorization": f"Bearer {token}"}
+    version = "v24.0"
+    if dashboard_check:
+        # Match the dashboard request in the manual check, including its API version.
+        params["access_token"] = token
+        headers = {}
+        version = "v21.0"
+
     conn = http.client.HTTPSConnection(host, timeout=15)
     try:
-        conn.request("GET", f"/v24.0/{account}?{query}",
-                     headers={"Authorization": f"Bearer {token}"})
+        conn.request("GET", f"/{version}/{account}?{urlencode(params)}", headers=headers)
         response = conn.getresponse()
         payload = json.loads(response.read())
     except (OSError, http.client.HTTPException, UnicodeError, ValueError):
@@ -60,8 +70,10 @@ def fetch_snapshot():
         payload = accounts[0] if len(accounts) == 1 and isinstance(accounts[0], dict) else {}
     count = payload.get("followers_count")
     username = payload.get("username")
-    if type(count) is not int or count < 0 or not isinstance(username, str) or not username.strip():
-        sys.exit("Meta API 未回傳完整的帳號和粉絲總數。")
+    if type(count) is not int or count < 0:
+        sys.exit("Meta API 未回傳有效的粉絲總數。")
+    if not dashboard_check and (not isinstance(username, str) or not username.strip()):
+        sys.exit("Meta API 未回傳 Instagram 帳號名稱。")
 
     return {
         "count": count,
@@ -71,8 +83,9 @@ def fetch_snapshot():
 
 
 if __name__ == "__main__":
-    snapshot = fetch_snapshot()
-    if sys.argv[1] == "--check":
+    mode = sys.argv[1]
+    snapshot = fetch_snapshot(dashboard_check=mode == "--check-dashboard")
+    if mode in {"--check", "--check-dashboard"}:
         print("成功驗證 Meta 授權並取得 Instagram 粉絲總數。")
     else:
-        Path(sys.argv[1]).write_text(json.dumps(snapshot) + "\n", encoding="utf-8")
+        Path(mode).write_text(json.dumps(snapshot) + "\n", encoding="utf-8")
