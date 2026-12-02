@@ -1,9 +1,6 @@
 name: 更新 iPad 粉絲看板
 
 on:
-  schedule:
-    - cron: "0,30 * * * *"
-      timezone: Asia/Taipei
   workflow_dispatch:
     inputs:
       verify_only:
@@ -14,6 +11,20 @@ on:
         description: 測試時比照原本 IG 戰情室的 Facebook API 請求
         type: boolean
         default: false
+  workflow_call:
+    inputs:
+      verify_only:
+        type: boolean
+        default: false
+    secrets:
+      IG_LOGIN_TOKEN:
+        required: false
+      IG_ACCESS_TOKEN:
+        required: false
+      IG_USER_ID:
+        required: false
+      FOLLOWER_FORECAST_SEED:
+        required: false
 
 permissions: {}
 
@@ -23,7 +34,7 @@ concurrency:
 
 jobs:
   verify:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.verify_only && github.ref_name == github.event.repository.default_branch }}
+    if: ${{ inputs.verify_only && github.ref_name == github.event.repository.default_branch }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -38,7 +49,7 @@ jobs:
         run: python3 scripts/fetch_count.py ${{ inputs.verify_dashboard && '--check-dashboard' || '--check' }}
 
   build:
-    if: ${{ vars.ENABLE_BOARD_DEPLOYMENT == 'true' && github.ref_name == github.event.repository.default_branch && (github.event_name == 'schedule' || !inputs.verify_only) }}
+    if: ${{ vars.ENABLE_BOARD_DEPLOYMENT == 'true' && github.ref_name == github.event.repository.default_branch && !inputs.verify_only }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
