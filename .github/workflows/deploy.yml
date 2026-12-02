@@ -11,20 +11,6 @@ on:
         description: 測試時比照原本 IG 戰情室的 Facebook API 請求
         type: boolean
         default: false
-  workflow_call:
-    inputs:
-      verify_only:
-        type: boolean
-        default: false
-    secrets:
-      IG_LOGIN_TOKEN:
-        required: false
-      IG_ACCESS_TOKEN:
-        required: false
-      IG_USER_ID:
-        required: false
-      FOLLOWER_FORECAST_SEED:
-        required: false
 
 permissions: {}
 
