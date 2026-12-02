@@ -3,7 +3,7 @@ name: 更新 iPad 粉絲看板
 on:
   schedule:
     - cron: "0,30 * * * *"
-    - cron: "7,37 * * * *"
+      timezone: Asia/Taipei
   workflow_dispatch:
     inputs:
       verify_only:
@@ -40,29 +40,17 @@ jobs:
   build:
     if: ${{ vars.ENABLE_BOARD_DEPLOYMENT == 'true' && github.ref_name == github.event.repository.default_branch && (github.event_name == 'schedule' || !inputs.verify_only) }}
     runs-on: ubuntu-latest
-    outputs:
-      publish: ${{ steps.snapshot.outcome == 'success' }}
     permissions:
       contents: read
       pages: read
     steps:
       - uses: actions/checkout@v6
       - uses: actions/configure-pages@v5
-        id: pages
-      - name: 檢查本半小時是否已有資料
-        id: freshness
-        if: github.event_name == 'schedule'
-        env:
-          BOARD_URL: ${{ steps.pages.outputs.base_url }}
-        run: python3 scripts/check_slot.py >> "$GITHUB_OUTPUT"
       - name: 準備看板檔案
-        if: steps.freshness.outputs.fresh != 'true'
         run: |
           mkdir -p _site
           cp web/index.html web/styles.css web/display.js _site/
       - name: 取得 Instagram 粉絲數
-        id: snapshot
-        if: steps.freshness.outputs.fresh != 'true'
         env:
           IG_LOGIN_TOKEN: ${{ secrets.IG_LOGIN_TOKEN }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
@@ -71,35 +59,30 @@ jobs:
         run: python3 scripts/fetch_count.py _site/followers.json
       - name: 判定台北觀測日期
         id: follower-day
-        if: steps.snapshot.outcome == 'success'
         run: python3 scripts/milestone.py _site/followers.json --day >> "$GITHUB_OUTPUT"
       - name: 讀取看板每日粉絲紀錄
         id: follower-history
-        if: steps.snapshot.outcome == 'success'
         uses: actions/cache/restore@v5
         with:
           path: .board-state/daily.json
           key: follower-daily-v1-${{ steps.follower-day.outputs.date }}
           restore-keys: follower-daily-v1-
       - name: 計算目標和預估時間
-        if: steps.snapshot.outcome == 'success'
         env:
           FOLLOWER_FORECAST_SEED: ${{ secrets.FOLLOWER_FORECAST_SEED }}
         run: python3 scripts/milestone.py _site/followers.json .board-state/daily.json
       - name: 保存本日粉絲快照
-        if: steps.snapshot.outcome == 'success' && steps.follower-history.outputs.cache-hit != 'true'
+        if: steps.follower-history.outputs.cache-hit != 'true'
         uses: actions/cache/save@v5
         with:
           path: .board-state/daily.json
           key: ${{ steps.follower-history.outputs.cache-primary-key }}
       - uses: actions/upload-pages-artifact@v4
-        if: steps.snapshot.outcome == 'success'
         with:
           path: _site
 
   deploy:
     needs: build
-    if: needs.build.outputs.publish == 'true'
     runs-on: ubuntu-latest
     permissions:
       pages: write
