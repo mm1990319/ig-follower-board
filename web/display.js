@@ -2,6 +2,9 @@
   "use strict";
 
   var count = document.getElementById("count");
+  var clock = document.getElementById("clock");
+  var clockDate = document.getElementById("clock-date");
+  var mainDisplay = document.getElementById("main-display");
   var announcement = document.getElementById("count-announcement");
   var account = document.getElementById("account");
   var profile = document.getElementById("profile");
@@ -9,6 +12,7 @@
   var initial = document.getElementById("profile-initial");
   var status = document.getElementById("status");
   var updated = document.getElementById("updated");
+  var landscapeUpdated = document.getElementById("landscape-updated");
   var milestone = document.getElementById("milestone");
   var target = document.getElementById("milestone-target");
   var remaining = document.getElementById("milestone-remaining");
@@ -20,6 +24,8 @@
   var pending = false;
   var previousCount = null;
   var previousUsername = "";
+  var previousClock = "";
+  var weekDays = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
   var avatarPath = "";
   var topFlipMs = 140;
   var bottomFlipMs = 160;
@@ -40,10 +46,17 @@
     return number < 10 ? "0" + number : String(number);
   }
 
+  function taipeiDate(timestamp) {
+    return new Date(timestamp + 8 * 60 * 60 * 1000);
+  }
+
+  function hourMinute(date) {
+    return pad(date.getUTCHours()) + ":" + pad(date.getUTCMinutes());
+  }
+
   function taipeiTime(value) {
-    var date = new Date(Date.parse(value) + 8 * 60 * 60 * 1000);
-    return (date.getUTCMonth() + 1) + "/" + date.getUTCDate() + " " +
-      pad(date.getUTCHours()) + ":" + pad(date.getUTCMinutes());
+    var date = taipeiDate(Date.parse(value));
+    return (date.getUTCMonth() + 1) + "/" + date.getUTCDate() + " " + hourMinute(date);
   }
 
   function integer(value) {
@@ -60,9 +73,12 @@
     return flap;
   }
 
-  function animateDigit(tile, before, after, delay) {
-    tile.className += " digit-changing";
-    tile.style.animationDelay = delay + topFlipMs + bottomFlipMs + "ms";
+  function animateDigit(tile, before, after, delay, highlight) {
+    if (highlight) {
+      tile.className += " digit-changing";
+      tile.style.setProperty("--digit-glow-start", (delay + topFlipMs) + "ms");
+      tile.style.setProperty("--digit-glow-end", (delay + topFlipMs + bottomFlipMs) + "ms");
+    }
     addFlap(tile, "flap-old-bottom", before);
     var top = addFlap(tile, "flap-old-top", before);
     top.style.animationDelay = delay + "ms";
@@ -75,19 +91,17 @@
     }, delay + digitStepMs);
   }
 
-  function renderCount(value, username) {
-    if (previousCount === value && previousUsername === username) return 0;
-    var formatted = integer(value);
-    var oldDigits = previousCount === null ? "" : String(previousCount);
-    var place = String(value).length;
+  function renderTiles(container, formatted, oldDigits, flipAll) {
+    var place = formatted.replace(/[:,]/g, "").length;
     var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    var flip = oldDigits && previousUsername === username && !reduced;
+    var flip = oldDigits && !reduced;
     var sequenceMs = 0;
     var tiles = document.createDocumentFragment();
     for (var i = 0; i < formatted.length; i += 1) {
       var digit = document.createElement("span");
       var character = formatted.charAt(i);
-      if (character === ",") {
+      digit.setAttribute("aria-hidden", "true");
+      if (character === "," || character === ":") {
         digit.className = "separator";
         digit.textContent = character;
       } else {
@@ -98,20 +112,49 @@
         glyph.className = "glyph";
         glyph.textContent = character;
         digit.appendChild(glyph);
-        if (flip) {
-          animateDigit(digit, before, character, sequenceMs);
+        if (flip && (flipAll || before !== character)) {
+          animateDigit(digit, before, character, sequenceMs, flipAll);
           sequenceMs += digitStepMs;
         }
       }
       tiles.appendChild(digit);
     }
-    count.textContent = "";
-    count.appendChild(tiles);
+    container.textContent = "";
+    container.appendChild(tiles);
+    return sequenceMs;
+  }
+
+  function renderCount(value, username) {
+    if (previousCount === value && previousUsername === username) return 0;
+    var formatted = integer(value);
+    var places = String(value).length;
+    var oldDigits = previousCount !== null && previousUsername === username ? String(previousCount) : "";
+    var sequenceMs = renderTiles(count, formatted, oldDigits, true);
+    mainDisplay.style.setProperty("--follower-digits", places);
+    mainDisplay.style.setProperty("--follower-separators", formatted.length - places);
     count.className = "count" + (formatted.length > 11 ? " tight" : formatted.length > 7 ? " fit" : "");
     announcement.textContent = formatted;
     previousCount = value;
     previousUsername = username;
     return sequenceMs;
+  }
+
+  function renderClock() {
+    var date = taipeiDate(Date.now());
+    var time = hourMinute(date);
+    var dateText = date.getUTCFullYear() + "/" + (date.getUTCMonth() + 1) + "/" +
+      date.getUTCDate() + " " + weekDays[date.getUTCDay()];
+    if (clockDate.textContent !== dateText) clockDate.textContent = dateText;
+    if (previousClock === time) return;
+    renderTiles(clock, time, previousClock.replace(":", ""), false);
+    clock.setAttribute("datetime", time);
+    clock.setAttribute("aria-label", "目前台北時間 " + time);
+    previousClock = time;
+  }
+
+  function tickClock() {
+    if (!document.hidden) renderClock();
+    window.setTimeout(tickClock, 60000 - Date.now() % 60000 + 30);
   }
 
   function dateText(value) {
@@ -150,6 +193,7 @@
       "依目前速度暫無法預估";
     if (sequenceMs) {
       fill.style.animationDelay = sequenceMs + "ms";
+      progress.style.setProperty("--progress-sweep-delay", sequenceMs + "ms");
       milestone.classList.add("pulse");
       window.setTimeout(function () { milestone.classList.remove("pulse"); }, sequenceMs + 950);
     }
@@ -163,7 +207,11 @@
       var sequenceMs = renderCount(data.count, data.username);
       renderMilestone(data, sequenceMs);
       renderProfile(data);
-      if (data.updatedAt) updated.textContent = "最後更新 " + taipeiTime(data.updatedAt);
+      if (data.updatedAt) {
+        var lastUpdate = "最後更新 " + taipeiTime(data.updatedAt);
+        updated.textContent = lastUpdate;
+        landscapeUpdated.textContent = lastUpdate;
+      }
     }
   }
 
@@ -199,6 +247,10 @@
     };
     xhr.send();
   }
+
+  tickClock();
+  window.addEventListener("pageshow", renderClock);
+  document.addEventListener("visibilitychange", renderClock);
 
   if (window.location.search === "?demo=1") {
     var sample = {

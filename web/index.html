@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="theme-color" content="#080d19">
   <title>IG 粉絲看板</title>
-  <link rel="stylesheet" href="./styles.css?v=studio-3">
+  <link rel="stylesheet" href="./styles.css?v=a33-1">
 </head>
 <body>
   <main class="board" aria-label="Instagram 粉絲看板">
@@ -22,9 +22,18 @@
         </span>
       </div>
     </header>
-    <div class="main-display">
+    <div class="main-display" id="main-display">
+      <section class="landscape-clock" aria-labelledby="clock-label">
+        <h2 id="clock-label">台北時間</h2>
+        <p class="readout-meta" id="clock-date">—</p>
+        <time class="count" id="clock" aria-label="目前台北時間">—</time>
+      </section>
       <section class="metric" aria-labelledby="metric-label">
-        <h1 id="metric-label">追蹤者總數</h1>
+        <h1 id="metric-label">
+          <span class="standard-label">追蹤者總數</span>
+          <span class="landscape-label">Instagram</span>
+        </h1>
+        <p class="readout-meta landscape-updated" id="landscape-updated">最後更新 —</p>
         <div id="count" class="count" aria-hidden="true">—</div>
         <span id="count-announcement" class="sr-only" aria-live="polite" aria-atomic="true"></span>
       </section>
@@ -47,6 +56,6 @@
       <div id="updated" class="updated">最後更新 —</div>
     </footer>
   </main>
-  <script src="./display.js?v=studio-3" defer></script>
+  <script src="./display.js?v=a33-1" defer></script>
 </body>
 </html>

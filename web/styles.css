@@ -55,6 +55,7 @@ body { margin: 0; }
 .profile-image[hidden] { display: none; }
 
 .main-display { width: 100%; max-width: 960px; margin: 28px auto; }
+.landscape-clock, .landscape-label, .landscape-updated { display: none; }
 .metric { margin-bottom: 34px; text-align: center; }
 .metric h1 {
   display: flex;
@@ -134,7 +135,10 @@ body { margin: 0; }
   from { transform: rotateX(90deg); filter: brightness(.62); }
   to { transform: rotateX(0); filter: brightness(1); }
 }
-.digit-changing { animation: digit-pulse .8s ease-out; }
+.digit-changing {
+  animation: digit-pulse .8s ease-out;
+  animation-delay: var(--digit-glow-end, 0ms);
+}
 @keyframes digit-pulse {
   0%, 100% { box-shadow: inset 0 1px 0 rgba(192, 219, 255, .16), 0 8px 24px rgba(3, 8, 18, .24); }
   35% { box-shadow: inset 0 0 0 1px rgba(153, 225, 255, .72), 0 0 32px rgba(101, 195, 246, .34); }
@@ -192,8 +196,118 @@ body { margin: 0; }
   .milestone-track { margin-top: 9px; }
 }
 
+@media (orientation: landscape) and (min-aspect-ratio: 17/10) and (max-height: 540px) {
+  .board {
+    min-height: 100dvh;
+    justify-content: center;
+    padding: clamp(12px, 4vh, 24px) 4vw;
+    padding-left: max(4vw, env(safe-area-inset-left));
+    padding-right: max(4vw, env(safe-area-inset-right));
+    background: radial-gradient(ellipse at 50% 27%, #172b4a, #080d19 76%);
+  }
+
+  .top, .footer .updated, .standard-label, .milestone h2, .milestone-scale { display: none; }
+  .footer { padding: 0; border: 0; }
+
+  .main-display {
+    --tile-width: .68;
+    --separator-width: .24;
+    --tile-gap: .045;
+    --clock-width: calc(4 * (var(--tile-width) + var(--tile-gap)) + var(--separator-width));
+    --followers-width: calc(
+      var(--follower-digits, 4) * var(--tile-width) + var(--follower-separators, 1) * var(--separator-width) +
+      (var(--follower-digits, 4) + var(--follower-separators, 1) - 1) * var(--tile-gap)
+    );
+    --readout-size: min(11.8cqi, 26vh, 96px, calc(45cqi / max(var(--clock-width), var(--followers-width))));
+    container-type: inline-size;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: clamp(12px, 4vh, 24px);
+    margin: 0 auto;
+  }
+
+  .landscape-clock, .metric {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    row-gap: 5px;
+    min-width: 0;
+    margin: 0;
+    text-align: center;
+  }
+  .landscape-label, .landscape-updated { display: block; }
+  .landscape-clock h2, .metric h1 {
+    margin: 0;
+    color: #b9c8e1;
+    font-size: clamp(12px, 2.05cqi, 16px);
+    font-weight: 550;
+    line-height: 1.35;
+    letter-spacing: .04em;
+  }
+  .metric h1::before, .metric h1::after { display: none; }
+  .readout-meta {
+    margin: 0;
+    color: #b9c8e1;
+    font-size: clamp(11px, 1.8cqi, 13px);
+    line-height: 1.35;
+    white-space: nowrap;
+  }
+
+  .main-display .count {
+    gap: calc(1em * var(--tile-gap));
+    margin: clamp(4px, 1.4vh, 9px) 0 0;
+    font-size: var(--readout-size);
+  }
+  .main-display .count.fit, .main-display .count.tight { font-size: var(--readout-size); }
+  .count .digit { width: calc(1em * var(--tile-width)); margin: 0; }
+  .count .separator { width: calc(1em * var(--separator-width)); color: #b9c8e1; }
+  #clock .separator { padding-top: 0; }
+
+  .milestone {
+    grid-column: 1 / -1;
+    margin-left: calc(25% - var(--readout-size) * var(--clock-width) / 2);
+    margin-right: calc(25% - var(--readout-size) * var(--followers-width) / 2);
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    font-size: clamp(11px, 2cqi, 15px);
+  }
+  .milestone-main {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .milestone strong { font-size: inherit; }
+  .milestone .forecast { margin: 0; text-align: right; font-weight: 500; color: #b9c8e1; }
+  .milestone-track { position: relative; height: 5px; margin-top: 7px; }
+
+  .digit-changing {
+    animation: landscape-digit-glow .46s ease-out both;
+    animation-delay: var(--digit-glow-start, 0ms);
+  }
+  @keyframes landscape-digit-glow {
+    0%, 100% { box-shadow: inset 0 1px 0 rgba(192, 219, 255, .16), 0 8px 24px rgba(3, 8, 18, .24); }
+    32% { box-shadow: inset 0 0 0 1px rgba(177, 252, 243, .95), 0 0 .4em rgba(104, 230, 223, .54); }
+  }
+
+  .milestone.pulse .milestone-fill { animation: none; }
+  .milestone.pulse .milestone-track::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+    background: linear-gradient(90deg, transparent 36%, rgba(195, 255, 249, .93) 50%, transparent 64%);
+    animation: landscape-progress-sweep .48s ease-in-out var(--progress-sweep-delay, 0ms) both;
+  }
+  @keyframes landscape-progress-sweep {
+    from { transform: translateX(-64%); }
+    to { transform: translateX(64%); }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .flap { display: none; }
-  .digit-changing, .milestone.pulse .milestone-fill { animation: none; }
+  .digit-changing, .milestone.pulse .milestone-fill, .milestone.pulse .milestone-track::after { animation: none; }
   .milestone-fill { transition: none; }
 }
